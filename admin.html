@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Jerry Event — Admin Dashboard</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',sans-serif;background:#F4F0EB;color:#1C1008;}
+.sidebar{position:fixed;top:0;left:0;width:220px;height:100vh;background:#4A1228;color:white;padding:0;z-index:10;}
+.sidebar-logo{padding:1.5rem 1.2rem;border-bottom:1px solid rgba(255,255,255,.1);}
+.sidebar-logo h2{font-size:1rem;font-weight:900;color:#F0C060;}
+.sidebar-logo p{font-size:.7rem;color:#d4a8b8;margin-top:.2rem;}
+.sidebar nav a{display:flex;align-items:center;gap:.7rem;padding:.85rem 1.2rem;color:#e8ccd6;font-size:.88rem;font-weight:600;text-decoration:none;transition:background .2s;}
+.sidebar nav a:hover,.sidebar nav a.active{background:rgba(255,255,255,.1);color:#F0C060;}
+.sidebar nav a .icon{font-size:1.1rem;width:22px;}
+.main{margin-left:220px;padding:2rem;}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:2rem;}
+.topbar h1{font-size:1.4rem;font-weight:900;}
+.badge{background:#C9932A;color:#fff;border-radius:20px;padding:.2rem .6rem;font-size:.75rem;font-weight:700;margin-left:.4rem;}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:1rem;margin-bottom:2rem;}
+.stat-card{background:white;border-radius:12px;padding:1.3rem;box-shadow:0 2px 8px rgba(0,0,0,.07);border-left:4px solid #C9932A;}
+.stat-card .num{font-size:2rem;font-weight:900;color:#6B1E3A;}
+.stat-card .lbl{font-size:.8rem;color:#6B6258;margin-top:.2rem;}
+.card{background:white;border-radius:12px;padding:1.5rem;box-shadow:0 2px 8px rgba(0,0,0,.07);margin-bottom:1.5rem;}
+.card h2{font-size:1rem;font-weight:800;margin-bottom:1.2rem;display:flex;align-items:center;gap:.5rem;}
+.filters{display:flex;gap:.6rem;margin-bottom:1rem;flex-wrap:wrap;}
+.filter-btn{padding:.35rem .9rem;border-radius:20px;border:2px solid #E8DDD4;background:white;cursor:pointer;font-size:.82rem;font-weight:600;transition:all .2s;}
+.filter-btn.active,.filter-btn:hover{background:#6B1E3A;color:white;border-color:#6B1E3A;}
+table{width:100%;border-collapse:collapse;font-size:.85rem;}
+th{text-align:left;padding:.7rem .8rem;background:#FAF6F0;color:#6B6258;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;border-bottom:2px solid #E8DDD4;}
+td{padding:.7rem .8rem;border-bottom:1px solid #F0EBE5;vertical-align:middle;}
+tr:hover td{background:#FDFAF7;}
+.status-badge{padding:.25rem .7rem;border-radius:20px;font-size:.75rem;font-weight:700;display:inline-block;}
+.status-pending{background:#FEF3C7;color:#92400E;}
+.status-confirmed{background:#D1FAE5;color:#065F46;}
+.status-cancelled{background:#FEE2E2;color:#991B1B;}
+.btn-sm{padding:.3rem .7rem;border-radius:6px;border:none;cursor:pointer;font-size:.78rem;font-weight:700;margin:0 .1rem;transition:all .2s;}
+.btn-confirm{background:#065F46;color:white;}
+.btn-cancel{background:#991B1B;color:white;}
+.btn-delete{background:#6B6258;color:white;}
+.btn-sm:hover{opacity:.85;transform:translateY(-1px);}
+.msg-item{padding:.9rem;border:1px solid #E8DDD4;border-radius:10px;margin-bottom:.7rem;cursor:pointer;transition:all .2s;}
+.msg-item:hover{border-color:#C9932A;background:#FFFBF4;}
+.msg-item.unread{border-left:4px solid #C9932A;}
+.msg-name{font-weight:700;font-size:.9rem;}
+.msg-sub{font-size:.82rem;color:#6B6258;margin-top:.2rem;}
+.msg-body{font-size:.85rem;margin-top:.5rem;display:none;}
+.msg-item.open .msg-body{display:block;}
+.msg-phone{font-size:.78rem;color:#C9932A;margin-top:.3rem;}
+.empty{text-align:center;padding:2rem;color:#9CA3AF;}
+.search-box{padding:.55rem 1rem;border:2px solid #E8DDD4;border-radius:8px;font-size:.88rem;width:260px;}
+.search-box:focus{outline:none;border-color:#6B1E3A;}
+.refresh-btn{background:#6B1E3A;color:white;border:none;padding:.55rem 1.2rem;border-radius:8px;cursor:pointer;font-weight:700;font-size:.85rem;}
+.refresh-btn:hover{background:#4A1228;}
+@media(max-width:700px){.sidebar{width:60px;}.sidebar-logo p,.sidebar nav a span{display:none;}.main{margin-left:60px;}}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <h2>🎊 Jerry Admin</h2>
+    <p>Event Dashboard</p>
+  </div>
+  <nav>
+    <a href="#bookings" class="active" onclick="showTab('bookings',this)"><span class="icon">📋</span><span>Bookings</span></a>
+    <a href="#messages" onclick="showTab('messages',this)"><span class="icon">📩</span><span>Messages <span id="unread-badge" class="badge" style="display:none">0</span></span></a>
+    <a href="/" target="_blank"><span class="icon">🌐</span><span>View Website</span></a>
+  </nav>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <h1 id="page-title">📋 Bookings</h1>
+    <div style="display:flex;gap:.6rem;align-items:center;">
+      <input class="search-box" id="search" placeholder="🔍 Search..." oninput="filterTable()"/>
+      <button class="refresh-btn" onclick="loadAll()">↻ Refresh</button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-grid" id="stats-grid"></div>
+
+  <!-- Bookings Tab -->
+  <div id="tab-bookings">
+    <div class="card">
+      <h2>📋 All Bookings</h2>
+      <div class="filters">
+        <button class="filter-btn active" onclick="filterStatus('all',this)">All</button>
+        <button class="filter-btn" onclick="filterStatus('pending',this)">⏳ Pending</button>
+        <button class="filter-btn" onclick="filterStatus('confirmed',this)">✅ Confirmed</button>
+        <button class="filter-btn" onclick="filterStatus('cancelled',this)">❌ Cancelled</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table id="bookings-table">
+          <thead><tr>
+            <th>ID</th><th>Name</th><th>Phone</th>
+            <th>Event Type</th><th>Date</th><th>Location</th>
+            <th>Guests</th><th>Status</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="bookings-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Messages Tab -->
+  <div id="tab-messages" style="display:none;">
+    <div class="card">
+      <h2>📩 Contact Messages</h2>
+      <div id="messages-list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let allBookings = [];
+let allContacts = [];
+let currentStatus = 'all';
+
+// ---- Tab Switch ----
+function showTab(tab, el) {
+  document.querySelectorAll('.sidebar nav a').forEach(a => a.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-bookings').style.display = tab === 'bookings' ? 'block' : 'none';
+  document.getElementById('tab-messages').style.display = tab === 'messages' ? 'block' : 'none';
+  document.getElementById('page-title').textContent = tab === 'bookings' ? '📋 Bookings' : '📩 Messages';
+}
+
+// ---- Load Stats ----
+async function loadStats() {
+  const r = await fetch('/api/stats');
+  const d = await r.json();
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-card"><div class="num">${d.total}</div><div class="lbl">Total Bookings</div></div>
+    <div class="stat-card"><div class="num">${d.pending}</div><div class="lbl">⏳ Pending</div></div>
+    <div class="stat-card"><div class="num">${d.confirmed}</div><div class="lbl">✅ Confirmed</div></div>
+    <div class="stat-card"><div class="num">${d.cancelled}</div><div class="lbl">❌ Cancelled</div></div>
+    <div class="stat-card"><div class="num">${d.contacts}</div><div class="lbl">📩 Messages</div></div>
+  `;
+  const badge = document.getElementById('unread-badge');
+  badge.textContent = d.unread;
+  badge.style.display = d.unread > 0 ? 'inline' : 'none';
+}
+
+// ---- Load Bookings ----
+async function loadBookings() {
+  const r = await fetch('/api/bookings');
+  const d = await r.json();
+  allBookings = d.bookings;
+  renderBookings();
+}
+
+function renderBookings() {
+  const search = document.getElementById('search').value.toLowerCase();
+  const filtered = allBookings.filter(b => {
+    const matchStatus = currentStatus === 'all' || b.status === currentStatus;
+    const matchSearch = !search ||
+      `${b.fname} ${b.lname} ${b.phone} ${b.eventType} ${b.location}`.toLowerCase().includes(search);
+    return matchStatus && matchSearch;
+  });
+
+  const tbody = document.getElementById('bookings-body');
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="9" class="empty">No bookings found</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(b => `
+    <tr>
+      <td style="color:#9CA3AF;font-size:.75rem;">#${String(b.id).slice(-5)}</td>
+      <td><strong>${b.fname} ${b.lname || ''}</strong></td>
+      <td><a href="tel:${b.phone}" style="color:#C9932A;">${b.phone}</a></td>
+      <td>${b.eventType}</td>
+      <td>${b.eventDate}</td>
+      <td>${b.location || '—'}</td>
+      <td>${b.guests || '—'}</td>
+      <td><span class="status-badge status-${b.status}">${
+        b.status === 'pending' ? '⏳ Pending' :
+        b.status === 'confirmed' ? '✅ Confirmed' : '❌ Cancelled'
+      }</span></td>
+      <td>
+        ${b.status !== 'confirmed' ? `<button class="btn-sm btn-confirm" onclick="updateStatus(${b.id},'confirmed')">Confirm</button>` : ''}
+        ${b.status !== 'cancelled' ? `<button class="btn-sm btn-cancel"  onclick="updateStatus(${b.id},'cancelled')">Cancel</button>` : ''}
+        <button class="btn-sm btn-delete" onclick="deleteBooking(${b.id})">Delete</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function filterStatus(status, btn) {
+  currentStatus = status;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderBookings();
+}
+
+function filterTable() { renderBookings(); }
+
+async function updateStatus(id, status) {
+  await fetch(`/api/bookings/${id}`, {
+    method: 'PATCH',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ status })
+  });
+  await loadAll();
+}
+
+async function deleteBooking(id) {
+  if (!confirm('Delete this booking?')) return;
+  await fetch(`/api/bookings/${id}`, { method: 'DELETE' });
+  await loadAll();
+}
+
+// ---- Load Messages ----
+async function loadContacts() {
+  const r = await fetch('/api/contacts');
+  const d = await r.json();
+  allContacts = d.contacts;
+  const list = document.getElementById('messages-list');
+  if (!allContacts.length) { list.innerHTML = '<div class="empty">No messages yet</div>'; return; }
+  list.innerHTML = allContacts.map(c => `
+    <div class="msg-item ${!c.read ? 'unread' : ''}" id="msg-${c.id}" onclick="openMsg(${c.id})">
+      <div style="display:flex;justify-content:space-between;align-items:start;">
+        <div>
+          <div class="msg-name">${c.name} ${!c.read ? '🔵' : ''}</div>
+          <div class="msg-sub">${c.subject || 'No subject'}</div>
+        </div>
+        <div style="font-size:.75rem;color:#9CA3AF;">${new Date(c.createdAt).toLocaleDateString()}</div>
+      </div>
+      <div class="msg-body">${c.message}</div>
+      <div class="msg-phone">📞 ${c.phone}</div>
+    </div>
+  `).join('');
+}
+
+async function openMsg(id) {
+  const el = document.getElementById(`msg-${id}`);
+  el.classList.toggle('open');
+  const contact = allContacts.find(c => c.id === id);
+  if (!contact.read) {
+    await fetch(`/api/contacts/${id}/read`, { method: 'PATCH' });
+    el.classList.remove('unread');
+    contact.read = true;
+    await loadStats();
+  }
+}
+
+// ---- Init ----
+async function loadAll() {
+  await Promise.all([loadStats(), loadBookings(), loadContacts()]);
+}
+
+loadAll();
+setInterval(loadAll, 30000); // auto-refresh every 30 seconds
+</script>
+</body>
+</html>
